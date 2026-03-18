@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>演算記号マスター - 時間設定アップデート</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f39c12;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 1.8rem;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Timer Bar */
+        .timer-container {
+            width: 100%;
+            height: 8px;
+            background-color: #eee;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #timer-bar {
+            height: 100%;
+            width: 100%;
+            background-color: var(--secondary-color);
+            transition: width 0.05s linear;
+        }
+
+        /* Menu Styles */
+        .settings-box {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+
+        .settings-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: #555;
+        }
+
+        select {
+            padding: 10px;
+            width: 100%;
+            max-width: 250px;
+            border-radius: 8px;
+            border: 2px solid var(--primary-color);
+            font-size: 1rem;
+            outline: none;
+            cursor: pointer;
+            background-color: white;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        button {
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .btn-difficulty {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-difficulty:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+        }
+
+        /* Game Styles */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+
+        #time-text {
+            color: var(--danger-color);
+            min-width: 80px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .equation {
+            font-size: 2.5rem;
+            margin: 40px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            font-weight: bold;
+        }
+
+        .operator-box {
+            width: 60px;
+            height: 60px;
+            border: 3px dashed var(--primary-color);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--primary-color);
+            background-color: #f8fbff;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn-op {
+            background-color: white;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            font-size: 2rem;
+            padding: 10px;
+        }
+
+        .btn-op:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Result Styles */
+        .result-score {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .result-rank {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .rank-gold { background-color: #fff9c4; color: #f39c12; border: 2px solid #f39c12; }
+        .rank-silver { background-color: #e1f5fe; color: #4a90e2; border: 2px solid #4a90e2; }
+        .rank-bronze { background-color: #f5f5f5; color: #7f8c8d; border: 2px solid #7f8c8d; }
+
+        .btn-restart {
+            background-color: var(--secondary-color);
+            color: white;
+            width: 100%;
+        }
+
+        /* Feedback animation */
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 100;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .feedback.show-correct {
+            animation: popFeedback 0.6s ease-out;
+            color: var(--success-color);
+        }
+
+        .feedback.show-wrong {
+            animation: popFeedback 0.6s ease-out;
+            color: var(--danger-color);
+        }
+
+        @keyframes popFeedback {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="feedback" class="feedback"></div>
+
+    <div class="container">
+        <!-- Timer Bar -->
+        <div class="timer-container" id="timer-ui" style="display:none;">
+            <div id="timer-bar"></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <h1>演算記号マスター</h1>
+            
+            <div class="settings-box">
+                <div class="settings-row">
+                    <label for="time-limit-select">1問あたりの時間を選択:</label>
+                    <select id="time-limit-select">
+                        <option value="2">2.0秒 (はやい)</option>
+                        <option value="2.5">2.5秒</option>
+                        <option value="3" selected>3.0秒 (ふつう)</option>
+                        <option value="3.5">3.5秒</option>
+                        <option value="4">4.0秒</option>
+                        <option value="4.5">4.5秒</option>
+                        <option value="5">5.0秒</option>
+                        <option value="5.5">5.5秒</option>
+                        <option value="6">6.0秒 (ゆっくり)</option>
+                    </select>
+                </div>
+            </div>
+
+            <p>難易度を選んでスタート！</p>
+            <div class="menu-buttons">
+                <button class="btn-difficulty" onclick="startGame('easy')">初級 (1桁)</button>
+                <button class="btn-difficulty" onclick="startGame('medium')">中級 (2桁)</button>
+                <button class="btn-difficulty" onclick="startGame('hard')">上級 (ひっかけ)</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="screen">
+            <div class="stats">
+                <div id="progress">問題 1 / 10</div>
+                <div id="time-text">残り: 3.0s</div>
+                <div id="score-text">正解: 0</div>
+            </div>
+            
+            <div class="equation">
+                <span id="num1">10</span>
+                <div class="operator-box" id="current-op">?</div>
+                <span id="num2">5</span>
+                <span>=</span>
+                <span id="result">15</span>
+            </div>
+
+            <div class="choices">
+                <button class="btn-op" onclick="handleChoice('+')">＋</button>
+                <button class="btn-op" onclick="handleChoice('-')">－</button>
+                <button class="btn-op" onclick="handleChoice('×')">×</button>
+                <button class="btn-op" onclick="handleChoice('÷')">÷</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen">
+            <h1>結果発表</h1>
+            <div class="result-score" id="final-score">8 / 10</div>
+            <div id="rank-display" class="result-rank">合格！</div>
+            <button class="btn-restart" onclick="showMenu()">タイトルに戻る</button>
+        </div>
+    </div>
+
+    <script>
+        let currentDifficulty = 'easy';
+        let currentQuestionIdx = 0;
+        let correctCount = 0;
+        let totalQuestions = 10;
+        let currentAnswer = '';
+        
+        // Timer variables
+        let timeLeft = 3;
+        let timeLimitSetting = 3;
+        let timerInterval = null;
+
+        const screens = {
+            start: document.getElementById('start-screen'),
+            game: document.getElementById('game-screen'),
+            result: document.getElementById('result-screen')
+        };
+
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenName].classList.add('active');
+            
+            document.getElementById('timer-ui').style.display = (screenName === 'game') ? 'block' : 'none';
+        }
+
+        function startGame(difficulty) {
+            // 設定値の取得
+            timeLimitSetting = parseFloat(document.getElementById('time-limit-select').value);
+            
+            currentDifficulty = difficulty;
+            currentQuestionIdx = 1;
+            correctCount = 0;
+            showScreen('game');
+            nextQuestion();
+        }
+
+        function showMenu() {
+            stopTimer();
+            showScreen('start');
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function startTimer() {
+            stopTimer();
+            timeLeft = timeLimitSetting;
+            updateTimerUI();
+            
+            // 0.05秒間隔で更新
+            const intervalStep = 50; 
+            timerInterval = setInterval(() => {
+                timeLeft -= intervalStep / 1000;
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    updateTimerUI();
+                    handleTimeOut();
+                } else {
+                    updateTimerUI();
+                }
+            }, intervalStep);
+        }
+
+        function updateTimerUI() {
+            const bar = document.getElementById('timer-bar');
+            const text = document.getElementById('time-text');
+            const percentage = (timeLeft / timeLimitSetting) * 100;
+            
+            bar.style.width = `${percentage}%`;
+            text.innerText = `残り: ${Math.max(0, timeLeft).toFixed(1)}s`;
+            
+            // 残り時間が少なくなると赤くなる（30%以下）
+            if (percentage < 30) {
+                bar.style.backgroundColor = 'var(--danger-color)';
+            } else {
+                bar.style.backgroundColor = 'var(--secondary-color)';
+            }
+        }
+
+        function handleTimeOut() {
+            stopTimer();
+            showFeedback(false, "時間切れ！");
+            setTimeout(() => {
+                nextQuestion();
+            }, 800);
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIdx > totalQuestions) {
+                showResult();
+                return;
+            }
+
+            document.getElementById('progress').innerText = `問題 ${currentQuestionIdx} / ${totalQuestions}`;
+            document.getElementById('score-text').innerText = `正解: ${correctCount}`;
+            document.getElementById('current-op').innerText = '?';
+
+            generateEquation();
+            currentQuestionIdx++;
+            startTimer();
+        }
+
+        function generateEquation() {
+            let n1, n2, op, res;
+            const ops = ['+', '-', '×', '÷'];
+            
+            let valid = false;
+            while (!valid) {
+                if (currentDifficulty === 'easy') {
+                    n1 = Math.floor(Math.random() * 9) + 1;
+                    n2 = Math.floor(Math.random() * 9) + 1;
+                    op = ops[Math.floor(Math.random() * 4)];
+                } else if (currentDifficulty === 'medium') {
+                    n1 = Math.floor(Math.random() * 50) + 1;
+                    n2 = Math.floor(Math.random() * 20) + 1;
+                    op = ops[Math.floor(Math.random() * 4)];
+                } else {
+                    n1 = Math.floor(Math.random() * 100) + 10;
+                    n2 = Math.floor(Math.random() * 50) + 2;
+                    op = ops[Math.floor(Math.random() * 4)];
+                }
+
+                if (op === '+') {
+                    res = n1 + n2;
+                } else if (op === '-') {
+                    res = n1 - n2;
+                    if (res < 0) continue;
+                } else if (op === '×') {
+                    res = n1 * n2;
+                    if (currentDifficulty === 'easy' && res > 30) continue;
+                    if (res > 1000) continue;
+                } else if (op === '÷') {
+                    if (n1 % n2 !== 0 || n1 === n2 || n2 === 1) continue;
+                    res = n1 / n2;
+                }
+
+                // ユニーク解のチェック
+                let collision = false;
+                ops.forEach(o => {
+                    if (o === op) return;
+                    let altRes;
+                    if (o === '+') altRes = n1 + n2;
+                    if (o === '-') altRes = n1 - n2;
+                    if (o === '×') altRes = n1 * n2;
+                    if (o === '÷') altRes = (n1 % n2 === 0) ? n1 / n2 : null;
+                    if (altRes === res) collision = true;
+                });
+
+                if (!collision) valid = true;
+            }
+
+            currentAnswer = op;
+            document.getElementById('num1').innerText = n1;
+            document.getElementById('num2').innerText = n2;
+            document.getElementById('result').innerText = res;
+        }
+
+        function handleChoice(selectedOp) {
+            if (timeLeft <= 0) return; 
+            
+            stopTimer();
+            const isCorrect = selectedOp === currentAnswer;
+            if (isCorrect) correctCount++;
+            
+            showFeedback(isCorrect);
+            
+            setTimeout(() => {
+                nextQuestion();
+            }, 600);
+        }
+
+        function showFeedback(isCorrect, customText = null) {
+            const feedbackEl = document.getElementById('feedback');
+            feedbackEl.innerText = customText || (isCorrect ? '○' : '×');
+            feedbackEl.className = `feedback ${isCorrect ? 'show-correct' : 'show-wrong'}`;
+            
+            setTimeout(() => {
+                feedbackEl.className = 'feedback';
+            }, 500);
+        }
+
+        function showResult() {
+            stopTimer();
+            const finalScoreEl = document.getElementById('final-score');
+            const rankEl = document.getElementById('rank-display');
+            
+            finalScoreEl.innerText = `${correctCount} / ${totalQuestions}`;
+            
+            let rankText = "";
+            let rankClass = "";
+
+            if (correctCount >= 9) {
+                rankText = "合格！すばらしい！";
+                rankClass = "rank-gold";
+            } else if (correctCount >= 6) {
+                rankText = "もう少し！あとちょっと！";
+                rankClass = "rank-silver";
+            } else {
+                rankText = "がんばりましょう！";
+                rankClass = "rank-bronze";
+            }
+
+            rankEl.innerText = rankText;
+            rankEl.className = `result-rank ${rankClass}`;
+            
+            showScreen('result');
+        }
+    </script>
+</body>
+</html>
